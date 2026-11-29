@@ -4,6 +4,7 @@ import unittest
 import uuid
 import math
 import sqlite3
+import importlib.util
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
@@ -11,6 +12,12 @@ from unittest.mock import patch
 import pandas as pd
 
 import visualize_world_space_filter as viz
+
+
+requires_private_filter = unittest.skipUnless(
+    importlib.util.find_spec("world_space_kalman_filter_private") is not None,
+    "The proprietary world-space filter is intentionally absent from the public repository.",
+)
 
 
 @contextmanager
@@ -144,6 +151,7 @@ class WorldSpaceFilterVisualizerTests(unittest.TestCase):
         self.assertEqual(second_nose["simFiltY"], 5.0)
         self.assertEqual(second_nose["simFiltZ"], 6.0)
 
+    @requires_private_filter
     def test_parallel_simulation_matches_sequential(self):
         settings = viz.PoseDetectionSettings(Q=0.01, R=0.05, baseProcessNoiseAccel=0.01)
         sequential = viz.simulate_world_space_filter(
@@ -167,6 +175,7 @@ class WorldSpaceFilterVisualizerTests(unittest.TestCase):
             check_dtype=False,
         )
 
+    @requires_private_filter
     def test_simulation_cache_persists_outputs_in_sqlite(self):
         with _workspace_tmp() as root:
             cache_db = root / "world_filter_cache.sqlite"
@@ -290,6 +299,7 @@ class WorldSpaceFilterVisualizerTests(unittest.TestCase):
         self.assertEqual(csv_settings.R, 0.01)
         self.assertEqual(csv_settings.numPreviousLocations, 42)
 
+    @requires_private_filter
     def test_world_space_kalman_filter_runs_android_style_update(self):
         settings = viz.PoseDetectionSettings(Q=0.01, R=0.05, baseProcessNoiseAccel=0.01)
         filter_obj = viz.WorldSpaceKalmanFilter(settings)
@@ -353,6 +363,7 @@ class WorldSpaceFilterVisualizerTests(unittest.TestCase):
         self.assertGreater(result.covPosPos, 0.0)
         self.assertGreaterEqual(result.innovationNormSquared, 0.0)
 
+    @requires_private_filter
     def test_generated_html_contains_skeleton_controls_and_coefficients(self):
         with _workspace_tmp() as root:
             df = viz.enrich(viz.parse_log(_write_log(root), extra_names=["vel"]), 1.5, 0.0)
@@ -423,6 +434,7 @@ class WorldSpaceFilterVisualizerTests(unittest.TestCase):
         self.assertIn("id='coef-R'", html)
         self.assertIn("id='coef-numPreviousLocations'", html)
 
+    @requires_private_filter
     def test_skeleton_figure_uses_fixed_scene_ranges(self):
         fig = viz.build_skeleton_figure(_sample_df(), "WORLD_EMA a=0.3", fps=30.0)
 
@@ -447,6 +459,7 @@ class WorldSpaceFilterVisualizerTests(unittest.TestCase):
         self.assertEqual(payload["points"]["y"][nose_index], -1.0)
         self.assertEqual(payload["points"]["z"][nose_index], 2.0)
 
+    @requires_private_filter
     def test_skeleton_figure_uses_distinct_raw_logged_and_simulated_colors(self):
         fig = viz.build_skeleton_figure(_sample_df(), "WORLD_EMA a=0.3", fps=30.0)
         colors = [
@@ -469,6 +482,7 @@ class WorldSpaceFilterVisualizerTests(unittest.TestCase):
         self.assertEqual(frames_path.name, "world_ema_world_filter_review_frames.csv")
         self.assertEqual(summary_path.name, "world_ema_world_filter_review_summary.csv")
 
+    @requires_private_filter
     def test_cli_smoke_writes_html_frames_and_summary_csv(self):
         with _workspace_tmp() as root:
             log_path = _write_log(root)
@@ -494,6 +508,7 @@ class WorldSpaceFilterVisualizerTests(unittest.TestCase):
             self.assertTrue(summary_path.exists())
             self.assertIn("Skeleton view", html_path.read_text(encoding="utf-8"))
 
+    @requires_private_filter
     def test_generate_report_emits_progress_messages(self):
         messages = []
         with _workspace_tmp() as root:
