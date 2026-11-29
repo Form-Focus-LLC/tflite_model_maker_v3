@@ -2195,8 +2195,9 @@ Note: Deleted files are permanently removed. Use with caution!"""
             self.apply_filters(preserve_file=image_file)
 
     def _build_reannotation_xml_root(self):
-        folder = os.path.basename(os.path.dirname(self.reannotation_image_path))
-        filename = os.path.basename(self.reannotation_image_path)
+        normalized_image_path = self.reannotation_image_path.replace("\\", "/")
+        folder = os.path.basename(os.path.dirname(normalized_image_path))
+        filename = os.path.basename(normalized_image_path)
         h, w, c = self.reannotation_image.shape
 
         root = ET.Element("annotation")

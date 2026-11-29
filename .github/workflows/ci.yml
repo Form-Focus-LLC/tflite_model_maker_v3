@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - feature
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public-tests:
+    name: Public tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.9"
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            numpy==1.23.5 \
+            pandas==1.4.4 \
+            plotly==5.24.1
+
+      - name: Run public tests
+        run: |
+          python -m unittest -v test_csv_exporter.py
+          python -m unittest -v test_inference_tab.py
+          python -m unittest -v test_preview_validate_tab.py
+          python -m unittest -v test_world_space_filter_visualizer.py
+
+      - name: Compile Python sources
+        run: python -m compileall -q -x '(^|/)(\.venv|__pycache__)(/|$)' .
